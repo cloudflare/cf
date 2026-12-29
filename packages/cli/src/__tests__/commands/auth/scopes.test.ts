@@ -84,7 +84,9 @@ describe("cf auth scopes", () => {
 			"OAuth scope            Status for this login
 			user-api-tokens.write  Not granted"
 		`);
-		expect(std.err).toContain("To request scopes, use cf auth login --scopes.");
+		expect(std.err).toContain(
+			"cf auth login --scopes replaces your current grants. Include every scope you want to keep."
+		);
 		expect(catalogueRequests).toBe(0);
 	});
 
@@ -180,7 +182,22 @@ describe("cf auth scopes", () => {
 		expect(JSON.parse(std.out)).toEqual([{ scope: "d1.read", granted: false }]);
 	});
 
-	it("does not silently drop a product filter if the catalogue is unavailable", async () => {
+	it.each(["--json", "--no-json"])(
+		"points to --filter for an unknown product area with %s",
+		async (flag) => {
+			await expect(runCf([...available, "d1", flag], env)).rejects.toThrow(
+				'No product area matches "d1". Run cf auth scopes --available --filter d1'
+			);
+			expect(std.out).toBe("");
+		}
+	);
+
+	it("returns an empty array when a known area has no matching IDs", async () => {
+		await runCf([...available, "developer", "--filter", "dns"], agentEnv);
+		expect(JSON.parse(std.out)).toEqual([]);
+	});
+
+	it("explains a rejected login when product filtering needs the catalogue", async () => {
 		server.use(
 			http.get(
 				`${TEST_BASE_URL}/oauth/scopes`,
@@ -188,8 +205,24 @@ describe("cf auth scopes", () => {
 			)
 		);
 		await expect(runCf([...available, "developer"], agentEnv)).rejects.toThrow(
-			"cf auth scopes --available --filter"
+			/your login was rejected.*cf auth login --force.*cf auth scopes --available --filter/
 		);
+		expect(std.out).toBe("");
+	});
+
+	it("explains insufficient API token permissions when product filtering fails", async () => {
+		server.use(
+			http.get(
+				`${TEST_BASE_URL}/oauth/scopes`,
+				() => new HttpResponse(null, { status: 403 })
+			)
+		);
+		await expect(
+			runCf([...available, "developer"], {
+				...agentEnv,
+				CLOUDFLARE_API_TOKEN: "test-token",
+			})
+		).rejects.toThrow("check your API token permissions");
 		expect(std.out).toBe("");
 	});
 

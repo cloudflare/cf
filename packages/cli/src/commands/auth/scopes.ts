@@ -33,14 +33,17 @@ function reloginCommand(force: boolean): string {
 	return force ? "cf auth login --force" : "cf auth login";
 }
 
-// The schema-help wording points at CLOUDFLARE_API_TOKEN, which this command
-// never uses.
+// OAuth profiles need different recovery advice from API tokens.
 function describeCatalogueFailure(err: unknown): string {
 	const status = (err as { statusCode?: number } | null)?.statusCode;
 	if (status === 401 || status === 403) {
 		return `your login was rejected; run ${theme.code(reloginCommand(true))} to log in again`;
 	}
 	return describeSchemaFailure(err);
+}
+
+function hasMatchingArea(catalogue: ScopeCatalogue, product: string): boolean {
+	return areaTitles(catalogue).some((area) => matchesArea(area, product));
 }
 
 interface ScopesArgs extends Pick<
@@ -64,7 +67,7 @@ function printAvailable(
 		console.log(formatAvailableScopes(rows));
 		if (rows.some(({ granted }) => granted === false)) {
 			log.info(
-				`To request scopes, use ${theme.code(`${reloginCommand(false)} --scopes`)}.`
+				`${theme.code(`${reloginCommand(false)} --scopes`)} replaces your current grants. Include every scope you want to keep.`
 			);
 		}
 	}
@@ -155,12 +158,23 @@ const scopesCommand: CommandModule<object, ScopesArgs> = {
 			if (product === undefined) {
 				return printAvailable(availableScopes(scopes, filter), json);
 			}
+			const search = theme.code(
+				`cf auth scopes --available --filter ${product}`
+			);
 			const catalogue = await getCatalogue().catch((cause: unknown) => {
+				const reason = hasToken
+					? describeSchemaFailure(cause)
+					: describeCatalogueFailure(cause);
 				throw new Error(
-					"Cannot filter by product without the scope catalogue. Run cf auth scopes --available --filter <term> to search scope IDs instead.",
+					`Cannot filter by product without the scope catalogue (${reason}). Run ${search} to search scope IDs instead.`,
 					{ cause }
 				);
 			});
+			if (!hasMatchingArea(catalogue, product)) {
+				throw new Error(
+					`No product area matches "${product}". Run ${search} to search scope IDs instead.`
+				);
+			}
 			return printAvailable(
 				availableScopes(scopes, filter, { product, catalogue }),
 				json
@@ -195,10 +209,7 @@ const scopesCommand: CommandModule<object, ScopesArgs> = {
 			return;
 		}
 
-		if (
-			product !== undefined &&
-			!areaTitles(catalogue).some((area) => matchesArea(area, product))
-		) {
+		if (product !== undefined && !hasMatchingArea(catalogue, product)) {
 			log.info(
 				`No product area matches "${product}". Run ${theme.code(`cf auth scopes --filter ${product}`)} to search scope names instead.`
 			);

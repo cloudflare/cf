@@ -193,6 +193,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								body: bodyData,
 								account_id: accountId,
 							}),
+							sensitiveBodyPaths: [["cookies"]],
 						});
 						return;
 					}
@@ -250,6 +251,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							body: bodyData,
 							account_id: accountId,
 						}),
+						sensitiveBodyPaths: [["cookies"]],
 					});
 					return;
 				}

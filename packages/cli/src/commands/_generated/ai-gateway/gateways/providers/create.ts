@@ -21,7 +21,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 	return commandOptions(
 		yargs
 			.usage(
-				"$0 ai-gateway gateways providers create <gateway-id>\n\nStores an upstream AI provider API key for an AI Gateway in the Secrets Store configured on the gateway, with an optional rate limit. Pass `secret` to store a new key, or omit it to use an existing Secrets Store secret. For aws-bedrock, pass `aws_role` instead to have AI Gateway assume an IAM role in your AWS account."
+				"$0 ai-gateway gateways providers create <gateway-id>\n\nAdds an upstream AI provider API key to an AI Gateway, with an optional rate limit. The key must already be a secret in the Secrets Store configured on the gateway. For aws-bedrock, pass `aws_role` instead to have AI Gateway assume an IAM role in your AWS account."
 			)
 			.positional("gateway-id", {
 				type: "string",
@@ -68,9 +68,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			secret: {
 				type: "string",
 				description:
-					"Provider API key to store in the Secrets Store configured on the gateway, under the name the response's `secret_name` gives. Omit it to use a secret already stored under that name.",
+					"Provider API key, to check against the secret in the gateway's Secrets Store. This request does not store the key: create the secret first, under the name the response's `secret_name` gives. The request fails if the secret's value differs. Omit it to check only that the secret exists.",
 			},
-			"secret-id": { type: "string", description: "The secret_id field" },
+			"secret-id": {
+				type: "string",
+				description:
+					"ID of the key's secret in Secrets Store, or empty if the config was created without one. The gateway finds the key by `secret_name`, not by this ID.",
+			},
 			"dry-run": {
 				type: "boolean",
 				description: "Validate and show what would happen without executing",
@@ -153,7 +157,7 @@ const bodyUnions: Parameters<typeof validateBodyUnions>[1] = [
 
 const command: CommandModule<CommonYargsOptions, Args> = {
 	command: "create <gateway-id>",
-	describe: "Store a provider key",
+	describe: "Add a provider key",
 	builder,
 	handler: async (argv): Promise<void> =>
 		runWithTelemetry(

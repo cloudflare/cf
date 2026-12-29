@@ -106,7 +106,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								body: bodyData,
 								account_id: accountId,
 							}),
-							sensitiveBodyPaths: [["secret"]],
+							sensitiveBodyPaths: [["secret"], ["headers", "value"]],
 						});
 						return;
 					}
@@ -136,7 +136,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							body: bodyData,
 							account_id: accountId,
 						}),
-						sensitiveBodyPaths: [["secret"]],
+						sensitiveBodyPaths: [["secret"], ["headers", "value"]],
 					});
 					return;
 				}

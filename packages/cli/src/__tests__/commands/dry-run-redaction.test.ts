@@ -151,4 +151,173 @@ describe("generated dry-run redaction", () => {
 			}
 		}
 	);
+
+	it("redacts nested Hyperdrive origin secrets of edit from --body", async () => {
+		const { exitCode } = await runCf(
+			[
+				"hyperdrive",
+				"edit",
+				"config-id",
+				"--body",
+				JSON.stringify({
+					origin: {
+						password: "hyperdrive-secret",
+						access_client_secret: "access-secret",
+						user: "database-user",
+					},
+				}),
+				"--dry-run",
+			],
+			ENV
+		);
+
+		expect(exitCode).toBe(0);
+		const preview = JSON.parse(output()) as {
+			body: { origin: Record<string, unknown> };
+		};
+		expect(preview.body.origin).toMatchObject({
+			password: "<redacted>",
+			access_client_secret: "<redacted>",
+			user: "database-user",
+		});
+		expect(output()).not.toContain("hyperdrive-secret");
+		expect(output()).not.toContain("access-secret");
+	});
+
+	it.each([
+		{
+			input: "flags",
+			args: [
+				"--psks",
+				JSON.stringify([{ id: "tunnel-1", psk: "tunnel-secret" }]),
+			],
+		},
+		{
+			input: "--body",
+			args: [
+				"--body",
+				JSON.stringify({ psks: [{ id: "tunnel-1", psk: "tunnel-secret" }] }),
+			],
+		},
+	])(
+		"redacts IPsec pre-shared keys inside array items from $input",
+		async ({ args }) => {
+			const { exitCode } = await runCf(
+				[
+					"magic-transit",
+					"ipsec-tunnels",
+					"psk",
+					"bulk-set",
+					...args,
+					"--dry-run",
+				],
+				ENV
+			);
+
+			expect(exitCode).toBe(0);
+			const preview = JSON.parse(output()) as {
+				body: { psks: Record<string, unknown>[] };
+			};
+			expect(preview.body.psks).toEqual([
+				{ id: "tunnel-1", psk: "<redacted>" },
+			]);
+			expect(output()).not.toContain("tunnel-secret");
+		}
+	);
+
+	it.each([
+		{
+			input: "flags",
+			args: [
+				"--name",
+				"example",
+				"--url",
+				"https://example.com/hook",
+				"--headers",
+				JSON.stringify([{ name: "X-Token", value: "header-secret" }]),
+			],
+		},
+		{
+			input: "--body",
+			args: [
+				"--body",
+				JSON.stringify({
+					name: "example",
+					url: "https://example.com/hook",
+					headers: [{ name: "X-Token", value: "header-secret" }],
+				}),
+			],
+		},
+	])("redacts alerting webhook header values from $input", async ({ args }) => {
+		const { exitCode } = await runCf(
+			["alerting", "destinations", "webhooks", "create", ...args, "--dry-run"],
+			ENV
+		);
+
+		expect(exitCode).toBe(0);
+		const preview = JSON.parse(output()) as {
+			body: { headers: Record<string, unknown>[] };
+		};
+		expect(preview.body.headers).toEqual([
+			{ name: "X-Token", value: "<redacted>" },
+		]);
+		expect(output()).not.toContain("header-secret");
+	});
+
+	it.each([
+		{
+			input: "flags",
+			args: [
+				"--formats",
+				"markdown",
+				"--urls",
+				JSON.stringify([
+					{
+						url: "https://example.com",
+						options: {
+							authenticate: { username: "user", password: "page-secret" },
+						},
+					},
+				]),
+			],
+		},
+		{
+			input: "--body",
+			args: [
+				"--body",
+				JSON.stringify({
+					urls: [
+						{
+							url: "https://example.com",
+							options: {
+								authenticate: { username: "user", password: "page-secret" },
+							},
+						},
+					],
+				}),
+			],
+		},
+	])(
+		"redacts per-URL Browser Run batch passwords from $input",
+		async ({ args }) => {
+			const { exitCode } = await runCf(
+				["browser-run", "batch", "create", ...args, "--dry-run"],
+				ENV
+			);
+
+			expect(exitCode).toBe(0);
+			const preview = JSON.parse(output()) as {
+				body: { urls: Record<string, unknown>[] };
+			};
+			expect(preview.body.urls).toEqual([
+				{
+					url: "https://example.com",
+					options: {
+						authenticate: { username: "user", password: "<redacted>" },
+					},
+				},
+			]);
+			expect(output()).not.toContain("page-secret");
+		}
+	);
 });

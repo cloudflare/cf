@@ -631,7 +631,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								body: bodyData,
 								account_id: accountId,
 							}),
-							sensitiveBodyPaths: [["options", "authenticate", "password"]],
+							sensitiveBodyPaths: [
+								["options", "authenticate", "password"],
+								["urls", "options", "authenticate", "password"],
+							],
 						});
 						return;
 					}
@@ -803,7 +806,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							body: bodyData,
 							account_id: accountId,
 						}),
-						sensitiveBodyPaths: [["options", "authenticate", "password"]],
+						sensitiveBodyPaths: [
+							["options", "authenticate", "password"],
+							["urls", "options", "authenticate", "password"],
+						],
 					});
 					return;
 				}

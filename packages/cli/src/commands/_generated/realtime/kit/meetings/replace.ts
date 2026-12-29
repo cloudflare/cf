@@ -305,6 +305,12 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								app_id: argv["app-id"],
 								meeting_id: argv["meeting-id"],
 							}),
+							sensitiveBodyPaths: [
+								["recording_config", "storage_config", "access_key"],
+								["recording_config", "storage_config", "password"],
+								["recording_config", "storage_config", "private_key"],
+								["recording_config", "storage_config", "secret"],
+							],
 						});
 						return;
 					}
@@ -391,6 +397,12 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							app_id: argv["app-id"],
 							meeting_id: argv["meeting-id"],
 						}),
+						sensitiveBodyPaths: [
+							["recording_config", "storage_config", "access_key"],
+							["recording_config", "storage_config", "password"],
+							["recording_config", "storage_config", "private_key"],
+							["recording_config", "storage_config", "secret"],
+						],
 					});
 					return;
 				}

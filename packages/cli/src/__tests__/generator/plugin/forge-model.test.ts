@@ -464,6 +464,29 @@ describe("the forge model", () => {
 		expect(code).not.toContain('"credentials":{');
 	});
 
+	it("emits redaction paths for array items in an ordinary object body", () => {
+		const code = file(
+			create({
+				type: "object",
+				properties: {
+					url: { type: "string" },
+					headers: {
+						type: "array",
+						items: {
+							type: "object",
+							properties: {
+								name: { type: "string" },
+								value: { type: "string", "x-forge-sensitive": true },
+							},
+						},
+					},
+				},
+			}),
+			"things/create.ts"
+		);
+		expect(code).toContain(`sensitiveBodyPaths: [["headers","value"]]`);
+	});
+
 	it("scopes nested required fields to their optional object", () => {
 		const code = file(
 			create({

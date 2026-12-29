@@ -97,6 +97,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								account_id: accountId,
 								webhook_id: argv["webhook-id"],
 							}),
+							sensitiveBodyPaths: [["headers", "value"]],
 						});
 						return;
 					}
@@ -129,6 +130,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							account_id: accountId,
 							webhook_id: argv["webhook-id"],
 						}),
+						sensitiveBodyPaths: [["headers", "value"]],
 					});
 					return;
 				}

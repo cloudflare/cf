@@ -211,6 +211,12 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								account_id: accountId,
 								app_id: argv["app-id"],
 							}),
+							sensitiveBodyPaths: [
+								["storage_config", "access_key"],
+								["storage_config", "password"],
+								["storage_config", "private_key"],
+								["storage_config", "secret"],
+							],
 						});
 						return;
 					}
@@ -277,6 +283,12 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							account_id: accountId,
 							app_id: argv["app-id"],
 						}),
+						sensitiveBodyPaths: [
+							["storage_config", "access_key"],
+							["storage_config", "password"],
+							["storage_config", "private_key"],
+							["storage_config", "secret"],
+						],
 					});
 					return;
 				}

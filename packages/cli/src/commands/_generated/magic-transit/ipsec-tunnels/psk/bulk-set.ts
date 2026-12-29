@@ -98,6 +98,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								account_id: accountId,
 								...queryParams,
 							}),
+							sensitiveBodyPaths: [["psks", "psk"]],
 						});
 						return;
 					}
@@ -134,6 +135,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							account_id: accountId,
 							...queryParams,
 						}),
+						sensitiveBodyPaths: [["psks", "psk"]],
 					});
 					return;
 				}

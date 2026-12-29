@@ -1303,6 +1303,15 @@ describe("cf init", () => {
 	});
 
 	describe("new projects", () => {
+		it("ignores the .vitest directory that Vitest reporters write to", async () => {
+			const result = await runCf(["init", "my-app", "--no-install"]);
+
+			expect(result.exitCode).toBe(0);
+			expect(readFileSync("my-app/.gitignore", "utf8").split("\n")).toContain(
+				".vitest/"
+			);
+		});
+
 		it("creates a hello-world Worker in a new directory", async () => {
 			const result = await runCf(["init", "my-app", "--no-install"]);
 

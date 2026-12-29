@@ -9607,8 +9607,8 @@
 			"command": "cf ai-gateway gateways providers create",
 			"name": "create",
 			"fullPath": ["ai-gateway", "gateways", "providers", "create"],
-			"description": "Stores an upstream AI provider API key for an AI Gateway in the Secrets Store configured on the gateway, with an optional rate limit. Pass `secret` to store a new key, or omit it to use an existing Secrets Store secret. For aws-bedrock, pass `aws_role` instead to have AI Gateway assume an IAM role in your AWS account.",
-			"summary": "Store a provider key",
+			"description": "Adds an upstream AI provider API key to an AI Gateway, with an optional rate limit. The key must already be a secret in the Secrets Store configured on the gateway. For aws-bedrock, pass `aws_role` instead to have AI Gateway assume an IAM role in your AWS account.",
+			"summary": "Add a provider key",
 			"usage": "cf ai-gateway gateways providers create <gateway-id> [options]",
 			"arguments": [
 				{
@@ -9679,13 +9679,13 @@
 					"name": "secret",
 					"type": "string",
 					"required": false,
-					"description": "Provider API key to store in the Secrets Store configured on the gateway, under the name the response's `secret_name` gives. Omit it to use a secret already stored under that name."
+					"description": "Provider API key, to check against the secret in the gateway's Secrets Store. This request does not store the key: create the secret first, under the name the response's `secret_name` gives. The request fails if the secret's value differs. Omit it to check only that the secret exists."
 				},
 				{
 					"name": "secret-id",
 					"type": "string",
 					"required": false,
-					"description": "The secret_id field"
+					"description": "ID of the key's secret in Secrets Store, or empty if the config was created without one. The gateway finds the key by `secret_name`, not by this ID."
 				},
 				{
 					"name": "dry-run",
@@ -9884,7 +9884,7 @@
 			"command": "cf ai-gateway gateways providers update",
 			"name": "update",
 			"fullPath": ["ai-gateway", "gateways", "providers", "update"],
-			"description": "Replaces the stored API key of a provider key configuration, or changes the identity settings of one that holds an IAM role. Nothing else can change.",
+			"description": "Checks a new API key against the gateway's Secrets Store and updates the provider config's key preview, or changes the identity settings of a config that holds an IAM role. Nothing else can change.",
 			"summary": "Update a provider config",
 			"usage": "cf ai-gateway gateways providers update <id> [options]",
 			"arguments": [
@@ -9910,6 +9910,12 @@
 					"description": "Whether AI Gateway tells AWS who made each request. When on, AI Gateway assumes the role a second time with the request's identity as source identity and session tags, so CloudTrail and cost reports show each user. This needs the trust policy to let the role assume itself. When off, every request uses the session named in `role_session_name`. Defaults to on."
 				},
 				{
+					"name": "aws-role-role-arn",
+					"type": "string",
+					"required": false,
+					"description": "ARN of the IAM role in your AWS account that AI Gateway assumes for requests. The role's trust policy must allow AI Gateway as the returned OIDC fields describe."
+				},
+				{
 					"name": "aws-role-source-identity",
 					"type": "string",
 					"required": false,
@@ -9917,10 +9923,16 @@
 					"enum": ["uuid", "email"]
 				},
 				{
+					"name": "aws-role-sts-region",
+					"type": "string",
+					"required": false,
+					"description": "AWS region whose STS endpoint AI Gateway calls to assume the role. STS must be active for this region in your account. It does not set the Bedrock region."
+				},
+				{
 					"name": "secret",
 					"type": "string",
 					"required": false,
-					"description": "Provider API key to store in the Secrets Store configured on the gateway. Required for a config that holds a key."
+					"description": "New provider API key, to check against the secret in the gateway's Secrets Store. This request does not store the key: update the secret first. Required for a config that holds a key."
 				},
 				{
 					"name": "dry-run",
@@ -65056,6 +65068,12 @@
 					"description": "The (soft) maximum number of connections the Hyperdrive is allowed to make to the origin database.\n\nMaximum allowed: 20 for free tier accounts, 100 for paid tier accounts.\nIf not specified, defaults to 20 for free tier and 60 for paid tier.\nCertain Cloudflare-managed origins may be permitted a higher limit.\nContact Cloudflare if you need a higher limit.\n"
 				},
 				{
+					"name": "startup-options",
+					"type": "string",
+					"required": false,
+					"description": "Session variables for connections to the origin database. PostgreSQL interprets values according to the setting's type, so string values do not need SQL quotes. For MySQL, wrap string literals in single quotes within the JSON string (for example, `\"time_zone\": \"'+00:00'\"`).\nDouble an embedded single quote in a MySQL string literal; a backslash is treated as literal data.\nKeys must not be empty. The combined size of all keys and values must not exceed 4 KiB, measured in UTF-8 bytes after JSON decoding.\nOmit to start with no options on create or to preserve existing options on replace or edit.\nA supplied object replaces the entire map; use `{}` to clear it. Null is not accepted for the map or its entries.\nEmpty maps are omitted from responses. Do not include credentials or secrets in this field.\nSuccessful requests that supply startup options can include advisory messages in the top-level `messages` array. Provide as a JSON object. Shape: {\"<key>\": string}."
+				},
+				{
 					"name": "dry-run",
 					"type": "boolean",
 					"required": false,
@@ -65339,6 +65357,12 @@
 					"type": "number",
 					"required": false,
 					"description": "The (soft) maximum number of connections the Hyperdrive is allowed to make to the origin database.\n\nMaximum allowed: 20 for free tier accounts, 100 for paid tier accounts.\nIf not specified, defaults to 20 for free tier and 60 for paid tier.\nCertain Cloudflare-managed origins may be permitted a higher limit.\nContact Cloudflare if you need a higher limit.\n"
+				},
+				{
+					"name": "startup-options",
+					"type": "string",
+					"required": false,
+					"description": "Session variables for connections to the origin database. PostgreSQL interprets values according to the setting's type, so string values do not need SQL quotes. For MySQL, wrap string literals in single quotes within the JSON string (for example, `\"time_zone\": \"'+00:00'\"`).\nDouble an embedded single quote in a MySQL string literal; a backslash is treated as literal data.\nKeys must not be empty. The combined size of all keys and values must not exceed 4 KiB, measured in UTF-8 bytes after JSON decoding.\nOmit to start with no options on create or to preserve existing options on replace or edit.\nA supplied object replaces the entire map; use `{}` to clear it. Null is not accepted for the map or its entries.\nEmpty maps are omitted from responses. Do not include credentials or secrets in this field.\nSuccessful requests that supply startup options can include advisory messages in the top-level `messages` array. Provide as a JSON object. Shape: {\"<key>\": string}."
 				},
 				{
 					"name": "dry-run",

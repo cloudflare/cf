@@ -196,7 +196,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								body: bodyData,
 								zone_id: zoneId,
 							}),
-							sensitiveBodyPaths: [["ssl", "custom_key"]],
+							sensitiveBodyPaths: [
+								["ssl", "custom_key"],
+								["ssl", "custom_cert_bundle", "custom_key"],
+							],
 						});
 						return;
 					}
@@ -256,7 +259,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							body: bodyData,
 							zone_id: zoneId,
 						}),
-						sensitiveBodyPaths: [["ssl", "custom_key"]],
+						sensitiveBodyPaths: [
+							["ssl", "custom_key"],
+							["ssl", "custom_cert_bundle", "custom_key"],
+						],
 					});
 					return;
 				}

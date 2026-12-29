@@ -295,6 +295,12 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								account_id: accountId,
 								app_id: argv["app-id"],
 							}),
+							sensitiveBodyPaths: [
+								["recording_config", "storage_config", "access_key"],
+								["recording_config", "storage_config", "password"],
+								["recording_config", "storage_config", "private_key"],
+								["recording_config", "storage_config", "secret"],
+							],
 						});
 						return;
 					}
@@ -376,6 +382,12 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							account_id: accountId,
 							app_id: argv["app-id"],
 						}),
+						sensitiveBodyPaths: [
+							["recording_config", "storage_config", "access_key"],
+							["recording_config", "storage_config", "password"],
+							["recording_config", "storage_config", "private_key"],
+							["recording_config", "storage_config", "secret"],
+						],
 					});
 					return;
 				}

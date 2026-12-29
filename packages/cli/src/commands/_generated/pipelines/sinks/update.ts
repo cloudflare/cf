@@ -83,6 +83,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								account_id: accountId,
 								sink_id: argv["sink-id"],
 							}),
+							sensitiveBodyPaths: [
+								["config", "credentials", "secret_access_key"],
+								["config", "token"],
+							],
 						});
 						return;
 					}

@@ -12,6 +12,14 @@ npm install -g cf
 
 cf requires Node.js 22.19.0 or later.
 
+Alternatively, install cf with [Homebrew](https://formulae.brew.sh/formula/cloudflare-cli):
+
+```sh
+brew install cloudflare-cli
+```
+
+Update a Homebrew installation with `brew upgrade cloudflare-cli`.
+
 Run `cf self-update` to install the `latest` release using the package manager that
 owns the running installation (npm, pnpm, Yarn, Bun, or Vite+). If your project pins
 `cf`, run the command in that project to update its dependency. To update your

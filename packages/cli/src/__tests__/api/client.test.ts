@@ -422,6 +422,26 @@ describe("send", () => {
 		);
 	});
 
+	test.each([301, 302, 303, 307, 308])(
+		"does not let fetch follow an HTTP %i redirect of a POST",
+		async (status) => {
+			// Like fetch, follow a redirect unless the caller asked for "manual".
+			const { client: c, sent } = client((url, init) => {
+				if (url.endsWith("/other")) {
+					return json({ success: true, result: {} });
+				}
+				if (init.redirect === "manual") {
+					return json({}, status, { location: "/client/v4/other" });
+				}
+				return json({ success: true, result: {} });
+			});
+			await assert.rejects(c.send({ method: "POST", path: () => "/a" }), {
+				statusCode: status,
+			});
+			assert.equal(sent.length, 1);
+		}
+	);
+
 	test("retries on HTTP 429", async () => {
 		let calls = 0;
 		const { client: c } = client(

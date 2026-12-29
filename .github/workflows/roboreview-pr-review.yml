@@ -33,13 +33,25 @@ jobs:
 
       - name: Load review prompt
         id: prompt
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
+          if ! git cat-file -e "$BASE_SHA^{commit}"; then
+            git fetch --depth=1 origin "$BASE_SHA"
+          fi
           {
-            echo 'value<<EOF'
-            echo "You are reviewing PR #${{ github.event.pull_request.number }} on ${{ github.repository }}."
+            delimiter=$(openssl rand -hex 16)
+            echo "value<<$delimiter"
+            echo "Review target: $GITHUB_REPOSITORY PR #$PR_NUMBER at head $HEAD_SHA."
             echo ""
-            cat .github/roboreview.md
-            echo EOF
+            git show "$BASE_SHA:.github/roboreview.md"
+            echo ""
+            if git cat-file -e "$BASE_SHA:.github/roboreview-rubric.md"; then
+              git show "$BASE_SHA:.github/roboreview-rubric.md"
+            fi
+            echo "$delimiter"
           } >> "$GITHUB_OUTPUT"
 
       - name: Run Roboreview

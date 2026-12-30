@@ -359,6 +359,7 @@ async function sendOnce(
 	}
 }
 
+const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
 const MAX_RETRIES = 2;
 const MAX_RETRY_WAIT_MS = 10_000;
 
@@ -423,9 +424,14 @@ export async function send(
 	}
 ): Promise<Response> {
 	const method = init.method?.toUpperCase() ?? "GET";
+	const followsRedirects = method === "GET" || method === "HEAD";
+	// A redirect followed for a write sends it twice, and the second request carries the method the
+	// redirect names. The redirect is left to the caller, which fails with its status (issue #1150).
+	const requestInit = followsRedirects
+		? init
+		: { ...init, redirect: "manual" as const };
 	const canRetry =
-		(method === "GET" || method === "HEAD") &&
-		(init.body === null || init.body === undefined);
+		followsRedirects && (init.body === null || init.body === undefined);
 	const retryCount = Math.min(
 		Math.floor(options.maxRetries ?? MAX_RETRIES),
 		MAX_RETRIES
@@ -433,7 +439,13 @@ export async function send(
 	const signal = options.signal ?? init.signal ?? undefined;
 	let remainingWaitMs = MAX_RETRY_WAIT_MS;
 	let attempts = 1;
-	let response = await sendOnce(fetcher, url, init, options.timeoutMs, signal);
+	let response = await sendOnce(
+		fetcher,
+		url,
+		requestInit,
+		options.timeoutMs,
+		signal
+	);
 	for (let retry = 0; canRetry && retry < retryCount; retry++) {
 		if (response.status !== 429) {
 			break;
@@ -445,9 +457,22 @@ export async function send(
 		remainingWaitMs -= delay;
 		void response.body?.cancel().catch(() => {});
 		await sleep(delay, undefined, { signal });
-		response = await sendOnce(fetcher, url, init, options.timeoutMs, signal);
+		response = await sendOnce(
+			fetcher,
+			url,
+			requestInit,
+			options.timeoutMs,
+			signal
+		);
 		attempts++;
 	}
 	recordResponseAttempts(response, attempts);
+	if (!followsRedirects && REDIRECT_STATUSES.has(response.status)) {
+		throw new ApiError({
+			message: `the request was redirected with HTTP ${response.status.toString()} and was not sent again, so it may already have been applied`,
+			statusCode: response.status,
+			rawResponse: rawResponse(response),
+		});
+	}
 	return response;
 }

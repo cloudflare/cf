@@ -1,5 +1,47 @@
 # cf
 
+## 1.5.0
+
+### Minor Changes
+
+- 5bbb697: Push and run Container images in the registry of their jurisdiction
+
+  Images of experimental Durable Object-managed Containers (`schedulingPolicy: "durable-object"`) can now set `jurisdictions` to one or more of `"eu"`, `"fedramp"`, `"retail"`, and `"us"`. `cf deploy` and `cf workers versions create` push them to, and prepare them in, each jurisdiction's managed registry. An image in several registries runs from a reference without a registry host, which each Container pulls from the registry of its own jurisdiction.
+
+  Images built from a Dockerfile for other Containers are now pushed to the managed registry for the Container's `constraints.jurisdiction`, also by `cf previews deploy`.
+
+- 53bd82f: Suggest close commands when a command is not found
+
+  An unknown command now lists up to two close commands, such as `cf zones list` for `cf zone list`. Suggestions cover typos, singular and plural words, swapped word order, and a group left out, as in `cf observability tail` for `cf tail`.
+
+  When no command is close, or the suggestion is wrong, the error points to `cf cli search` with your words in place of the help line.
+
+- 07514de: Update the generated command surface for Cloudflare API schemas revision
+  `d24fd0cc8112a8f98ce89cf5c320db39927f57da`.
+
+  - Add `--startup-options` to `cf hyperdrive edit` and `cf hyperdrive replace` to set session variables for origin database connections.
+  - Add `--aws-role-role-arn` and `--aws-role-sts-region` to `cf ai-gateway gateways providers update`.
+  - Document that `--secret` on `cf ai-gateway gateways providers create` and `update` does not store the key. Create or update the secret in Secrets Store first; the request checks the key against it.
+  - Redact `cookies` in `cf request-tracers traces create --dry-run` output.
+
+### Patch Changes
+
+- c78692c: Make boolean header parameters boolean flags
+
+  Header parameters that the API schema declares as boolean, such as `--x-magic-new-hc-target` on `cf magic-transit` tunnel, interconnect and site commands, were generated as string flags. Passing the flag without a value sent an empty header. These flags are now boolean, so `--x-magic-new-hc-target` sends `true` and `--no-x-magic-new-hc-target` sends `false`; an explicit `true` or `false` value still works.
+
+- 8115beb: Register shell completions for the `cloudflare` executable
+
+  `cf complete <shell>` printed a script that registered, and called back, only `cf`, so `cloudflare` (the name to use when another `cf` is on `PATH`) had no completion. The script now registers and calls back the name it was run as, and `--install` names the installed file after that executable: `cf complete <shell> --install` still writes `cf.<ext>`, while `cloudflare complete <shell> --install` writes `cloudflare.<ext>` (and links `cloudflare.fish` in Fish). Each name is installed separately and never touches the other program. The `cloudflare` bin is now its own small entry file that loads `cf`, so the name is known behind package-manager shims, and the Bash scripts for both names can be sourced in the same shell.
+
+- 07d9c4d: Ignore Vitest's `.vitest/` directory in new projects
+
+  `cf init` now adds `.vitest/` to the generated `.gitignore`, so reports and attachments written by Vitest 5 reporters no longer show up as untracked files.
+
+- f608e79: Redact more credentials in generated `--dry-run` previews
+
+  Generated commands now redact every API field marked sensitive in the request preview, including fields nested inside objects and arrays that previously printed in clear text, such as Hyperdrive `origin.access_client_secret`, custom hostname `ssl.custom_cert_bundle[].custom_key` and Realtime recording storage credentials.
+
 ## 1.4.0
 
 ### Minor Changes

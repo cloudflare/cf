@@ -18,8 +18,8 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { spinner as clackSpinner } from "@clack/prompts";
 import { VERSION } from "../version.js";
 import { isAgenticOrNonInteractive } from "./interactive.js";
-import { terminalProgress } from "./osc-progress.js";
 import { openSession } from "./session.js";
+import { terminalStatus } from "./terminal-status.js";
 import { supportsColor } from "./ui/theme.js";
 
 const progressOutput = new AsyncLocalStorage<Set<() => void>>();
@@ -71,15 +71,15 @@ function canAnimate(): boolean {
 
 /**
  * Run `task()` with a live spinner and elapsed timer. Always resolves
- * with the task's return value. On error, stops the spinner, clears terminal
- * progress, and re-throws so the central error handler can render the failure.
+ * with the task's return value. On error, stops the spinner, restores the
+ * terminal status, and re-throws so the central error handler can render the failure.
  */
 export async function withProgress<T>(
 	message: string,
 	task: () => Promise<T>
 ): Promise<T> {
 	if (!canAnimate()) {
-		return task();
+		return terminalStatus.during({ state: "working", message }, task);
 	}
 
 	// Defensive: make sure the clack session is open so the spinner's
@@ -101,15 +101,18 @@ export async function withProgress<T>(
 		output: process.stderr,
 	});
 
-	terminalProgress.setIndeterminate();
 	s.start(message);
 	// clack's spinner swallows SIGINT and SIGTERM, and reads a terminal's
 	// Ctrl+C or Esc as a cancel keypress that exits 0. Exit as an interrupted
 	// process would, so a pipeline or `&&` chain stops.
-	const interrupted = (signal: NodeJS.Signals) =>
+	// OSC 7501 asks an interrupted program to report idle.
+	const interrupted = (signal: NodeJS.Signals) => {
+		terminalStatus.report({ state: "idle" });
 		process.exit(signal === "SIGTERM" ? 143 : 130);
+	};
 	const exiting = (code: number) => {
 		if (code === 0) {
+			terminalStatus.report({ state: "idle" });
 			process.exitCode = 130;
 		}
 	};
@@ -118,12 +121,13 @@ export async function withProgress<T>(
 	process.on("exit", exiting);
 	const pending = new Set<() => void>();
 	try {
-		const result = await progressOutput.run(pending, task);
-		terminalProgress.clear();
+		const result = await terminalStatus.during(
+			{ state: "working", message },
+			() => progressOutput.run(pending, task)
+		);
 		s.stop(message);
 		return result;
 	} catch (err) {
-		terminalProgress.clear();
 		// `error()` writes a red ✗ + message line, closing the
 		// spinner's gutter row cleanly so subsequent error-block
 		// rendering attaches to a known-good state.

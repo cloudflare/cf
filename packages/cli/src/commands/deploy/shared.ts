@@ -29,6 +29,7 @@ import {
 } from "../../lib/deploy-input.js";
 import { automationSafeDialogs } from "../../lib/dialog.js";
 import { commandOptions } from "../../lib/file-options.js";
+import { terminalStatus } from "../../lib/terminal-status.js";
 import { warning } from "../../lib/ui/index.js";
 import { log } from "../../lib/ui/log.js";
 import { runBuild } from "../build/index.js";
@@ -230,6 +231,8 @@ async function uploadBuildOutput(
 			let requiresExplicitApproval = false;
 
 			log.section("Deploy");
+			// A delegated build tool may have replaced cf's status with its own.
+			terminalStatus.report({ state: "working", message: "Deploying" });
 			const result = await deploy(props, wranglerConfig, buildResult, {
 				deployCommand: "cf deploy",
 				confirmTrafficSplitReplacement: async (versions) => {
@@ -297,6 +300,7 @@ async function uploadBuildOutput(
 			props.workerNameOverridden = workerNameOverridden;
 
 			log.section("Upload");
+			terminalStatus.report({ state: "working", message: "Uploading version" });
 			({ versionId } = await versionsUpload(
 				props,
 				wranglerConfig,

@@ -31,7 +31,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"expiration-minutes": {
 				type: "number",
 				description:
-					"The number of minutes Cloudflare managed registry credentials stay valid. Required for managed registries and must remain positive. Cloudflare ignores this value for external registries.",
+					"The number of minutes Cloudflare managed registry credentials stay valid, between 1 and 720 (12 hours). Required for managed registries. Cloudflare ignores this value for external registries.",
 			},
 			permissions: {
 				type: "string",

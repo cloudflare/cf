@@ -117,7 +117,7 @@ describe("cf deploy — error handling", () => {
 			status: 403,
 			code: 10000,
 			message: "Forbidden",
-			hint: "Check your API token permissions",
+			hint: "CLOUDFLARE_API_TOKEN takes precedence over OAuth. Check the token's permissions and account access.",
 		},
 		{
 			isPreview: false,
@@ -180,10 +180,14 @@ describe("cf deploy — error handling", () => {
 
 			expect(handleError(failure)).toBe(failure);
 			expect(output.err).toContain(`[${code}] ${message}`);
-			if (hint) {
+			if (hint && status === 403) {
+				expect(output.err).toContain(
+					"Check your permissions and access to this resource."
+				);
+			} else if (hint) {
 				expect(output.err).toContain(hint);
 			} else {
-				expect(output.err).not.toContain("Check your API token permissions");
+				expect(output.err).not.toContain("permissions");
 			}
 		}
 	);

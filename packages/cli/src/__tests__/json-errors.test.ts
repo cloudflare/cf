@@ -2,7 +2,8 @@ import { spawn } from "node:child_process";
 import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
-import { runInTempDir } from "@cloudflare/workers-utils/test-helpers";
+import { writeAuthConfigFile } from "@cloudflare/workers-auth/cf";
+import { runInTempDir, seed } from "@cloudflare/workers-utils/test-helpers";
 import { http, HttpResponse } from "msw/http";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import * as local from "../lib/local.js";
@@ -67,7 +68,7 @@ describe("automatic error output", () => {
 				status: 403,
 				errors: failure.errors,
 				messages: failure.messages,
-				hint: "Check your API token permissions",
+				hint: "CLOUDFLARE_API_TOKEN takes precedence over OAuth. Check the token's permissions and account access.",
 			},
 		});
 	});
@@ -88,8 +89,76 @@ describe("automatic error output", () => {
 			status: 403,
 			errors,
 			messages: [],
-			hint: "Check your API token permissions",
+			hint: "CLOUDFLARE_API_TOKEN takes precedence over OAuth. Check the token's permissions and account access.",
 		});
+	});
+
+	it("points OAuth users to all grants for the selected profile on 403", async () => {
+		writeAuthConfigFile(
+			{
+				oauth_token: "oauth-token",
+				refresh_token: "refresh-token",
+				expiration_time: new Date(Date.now() + 3_600_000).toISOString(),
+			},
+			"work"
+		);
+		server.use(
+			http.get(namespaces, () =>
+				HttpResponse.json(failure, {
+					status: 403,
+					headers: { "CF-Ray": "0123456789abcdef-SJC" },
+				})
+			)
+		);
+		await expect(
+			runCf([...list, "--profile", "work", "--quiet"], {
+				...env,
+				CLOUDFLARE_API_TOKEN: undefined,
+				CF_API_TOKEN: undefined,
+			})
+		).rejects.toThrow();
+		expect(JSON.parse(output.err).error).toMatchObject({
+			status: 403,
+			cfRay: "0123456789abcdef-SJC",
+			hint: "Using OAuth (profile: work). Check account access with 'cf auth whoami --profile=work' and grants with 'cf auth scopes --all --profile=work'.",
+		});
+		expect(output.err).not.toContain("oauth-token");
+	});
+
+	it("remembers the token variable after restoring the project environment", async () => {
+		await seed({ ".env": "CLOUDFLARE_API_TOKEN=dotenv-token" });
+		server.use(
+			http.get(namespaces, () => HttpResponse.json(failure, { status: 403 }))
+		);
+		await expect(
+			runCf([...list, "--quiet"], {
+				...env,
+				CLOUDFLARE_API_TOKEN: undefined,
+				CF_API_TOKEN: undefined,
+			})
+		).rejects.toThrow();
+		expect(process.env.CLOUDFLARE_API_TOKEN).toBeUndefined();
+		expect(JSON.parse(output.err).error.hint).toContain(
+			"CLOUDFLARE_API_TOKEN takes precedence"
+		);
+		expect(output.err).not.toContain("dotenv-token");
+	});
+
+	it("names the alias when it supplied the API token", async () => {
+		server.use(
+			http.get(namespaces, () => HttpResponse.json(failure, { status: 403 }))
+		);
+		await expect(
+			runCf([...list, "--quiet"], {
+				...env,
+				CLOUDFLARE_API_TOKEN: undefined,
+				CF_API_TOKEN: "alias-token",
+			})
+		).rejects.toThrow();
+		expect(
+			JSON.parse(String(output.err.split("\n").at(-1))).error.hint
+		).toContain("CF_API_TOKEN takes precedence");
+		expect(output.err).not.toContain("alias-token");
 	});
 
 	it("includes a login hint for HTTP 401 errors", async () => {

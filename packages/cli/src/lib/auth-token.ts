@@ -1,4 +1,5 @@
 import { getAuthFromEnv } from "@cloudflare/workers-auth";
+import { apiTokenVariable, recordCredentialSource } from "./auth-source.js";
 import { MissingCredentialsError } from "./errors.js";
 import {
 	getActiveProfile,
@@ -31,12 +32,17 @@ export async function getAuthToken(
 	// Environment credential (scoped API token only).
 	const envAuth = getAuthFromEnv({ allowGlobalAuthKey: false });
 	if (envAuth && "apiToken" in envAuth) {
+		recordCredentialSource({
+			method: "api-token",
+			variable: apiTokenVariable(),
+		});
 		return envAuth.apiToken;
 	}
 
 	// cf's own OAuth token (refreshes if needed).
 	const cfToken = await getOAuthToken();
 	if (cfToken) {
+		recordCredentialSource({ method: "oauth", profile: getActiveProfile() });
 		return cfToken;
 	}
 	const activeProfile = getActiveProfile();

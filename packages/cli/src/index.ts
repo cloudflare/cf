@@ -13,6 +13,7 @@ import {
 import { loadableRootCommands } from "./commands/root-commands.js";
 import { detectAgentContext } from "./lib/agent-context.js";
 import { hasQuietFlag } from "./lib/args.js";
+import { commandAuth } from "./lib/auth-source.js";
 import { CliExit } from "./lib/cli-exit.js";
 import {
 	applyCloudflareDotEnv,
@@ -1017,6 +1018,10 @@ async function withJsonInterrupts(task: () => Promise<void>): Promise<void> {
  * should prefer `runMain(argv)` instead.
  */
 export async function main(): Promise<void> {
+	return commandAuth.run({}, runCli);
+}
+
+async function runCli(): Promise<void> {
 	// Treat mode as invocation-scoped even when parsing fails before the global
 	// middleware has a chance to set it for this invocation.
 	setProjectConfigMode(undefined);

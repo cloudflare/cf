@@ -213,7 +213,12 @@ describe("tunnel permission errors", () => {
 			/403|permission|Authentication error/i
 		);
 		expect(std.err).toContain("Authentication error");
-		expect(std.err).toContain("Check your API token permissions");
+		expect(std.err).toContain(
+			"CLOUDFLARE_API_TOKEN takes precedence over OAuth"
+		);
+		expect(std.err).toContain(
+			"Check the token's permissions and account access."
+		);
 	});
 });
 

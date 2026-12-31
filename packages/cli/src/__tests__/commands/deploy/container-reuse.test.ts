@@ -4,14 +4,14 @@ import {
 	runInTempDir,
 	seed,
 } from "@cloudflare/workers-utils/test-helpers";
-import { http, HttpResponse } from "msw/http";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { createMockDeployContext } from "../../helpers/mock-deploy-context.js";
-import { createFetchResult, msw, setupMsw } from "../../helpers/msw.js";
+import { setupMsw } from "../../helpers/msw.js";
 import { runCf } from "../../helpers/run-cf.js";
 import {
 	ACCOUNT_ID,
 	buildOutputRootConfig,
+	mockContainerHandlers,
 	mockDefaultHandlers,
 	mockExistingWorker,
 	mockWorkerUpload,
@@ -37,64 +37,7 @@ describe("reusable Container Build Output", () => {
 		vi.stubEnv("WRANGLER_DOCKER_BIN", await seedDockerMock());
 		await seedBuildDelegate();
 		mockDefaultHandlers();
-		msw.use(
-			http.get("*/accounts/:accountId/containers/me", () =>
-				HttpResponse.json(
-					createFetchResult({
-						external_account_id: ACCOUNT_ID,
-						limits: { disk_mb_per_deployment: 2000 },
-					})
-				)
-			),
-			http.post("*/registries/:domain/credentials", () =>
-				HttpResponse.json(
-					createFetchResult({
-						account_id: ACCOUNT_ID,
-						registry_host: "registry.cloudflare.com",
-						username: "v1",
-						password: "test-password",
-					})
-				)
-			),
-			http.get("*/accounts/:accountId/workers/durable_objects/namespaces", () =>
-				HttpResponse.json(
-					createFetchResult([
-						{
-							id: "namespace-id",
-							class: "ContainerDO",
-							script: "test-worker",
-							use_sqlite: true,
-						},
-					])
-				)
-			),
-			http.get("*/accounts/:accountId/containers/applications", () =>
-				HttpResponse.json(createFetchResult([]))
-			),
-			http.get(
-				"*/accounts/:accountId/containers/applications/:applicationId",
-				() =>
-					HttpResponse.json(
-						createFetchResult(null, false, [
-							{ code: 1000, message: "Not found" },
-						]),
-						{ status: 404 }
-					)
-			),
-			http.post(
-				"*/accounts/:accountId/containers/applications",
-				async ({ request }) =>
-					HttpResponse.json(createFetchResult(await request.json()))
-			),
-			http.post("*/image-preparations", async ({ request }) =>
-				HttpResponse.json(
-					createFetchResult({
-						...((await request.json()) as object),
-						status: "ready",
-					})
-				)
-			)
-		);
+		mockContainerHandlers();
 	});
 
 	it.each(

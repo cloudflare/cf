@@ -90,7 +90,9 @@ export async function seedDockerMock(
 			"  process.stdin.resume();",
 			'} else if (args[0] === "image" && args[1] === "inspect") {',
 			'  if (args[4] === "{{ json .RepoDigests }}") {',
-			'    if (args[2].startsWith("registry") && args[2].includes(".cloudflare.com/")) {',
+			// Matches every managed registry, such as `registry.cloudflare.com`,
+			// `eu.registry.cloudflare.com`, and `registry.fed.cloudflare.com`.
+			"    if (/^([a-z]+\\.)?registry\\.([a-z]+\\.)?cloudflare\\.com\\//.test(args[2])) {",
 			'      process.stdout.write(JSON.stringify([`${args[2].slice(0, args[2].lastIndexOf(":"))}@sha256:${"d".repeat(64)}`]) + "\\n");',
 			"    } else {",
 			`      process.stdout.write(${options.remoteImageExists ? `JSON.stringify(["registry.cloudflare.com/${ACCOUNT_ID}/api-container@sha256:${"d".repeat(64)}"])` : '"[]"'} + "\\n");`,
@@ -292,6 +294,85 @@ export function mockDefaultHandlers() {
 			{ once: false }
 		)
 	);
+}
+
+export interface ContainerRequestCapture {
+	/** Images sent for preparation, in request order. */
+	preparedImages: string[];
+	/** Created Container applications, in request order. */
+	applications: Record<string, unknown>[];
+}
+
+/**
+ * Mocks the Container requests of deploying a new Container for the
+ * `ContainerDO` class of `test-worker`.
+ *
+ * @returns The prepared images and created applications.
+ */
+export function mockContainerHandlers(): ContainerRequestCapture {
+	const captured: ContainerRequestCapture = {
+		preparedImages: [],
+		applications: [],
+	};
+	msw.use(
+		http.get("*/accounts/:accountId/containers/me", () =>
+			HttpResponse.json(
+				createFetchResult({
+					external_account_id: ACCOUNT_ID,
+					limits: { disk_mb_per_deployment: 2000 },
+				})
+			)
+		),
+		http.post("*/registries/:domain/credentials", () =>
+			HttpResponse.json(
+				createFetchResult({
+					account_id: ACCOUNT_ID,
+					registry_host: "registry.cloudflare.com",
+					username: "v1",
+					password: "test-password",
+				})
+			)
+		),
+		http.get("*/accounts/:accountId/workers/durable_objects/namespaces", () =>
+			HttpResponse.json(
+				createFetchResult([
+					{
+						id: "namespace-id",
+						class: "ContainerDO",
+						script: "test-worker",
+						use_sqlite: true,
+					},
+				])
+			)
+		),
+		http.get("*/accounts/:accountId/containers/applications", () =>
+			HttpResponse.json(createFetchResult([]))
+		),
+		http.get(
+			"*/accounts/:accountId/containers/applications/:applicationId",
+			() =>
+				HttpResponse.json(
+					createFetchResult(null, false, [
+						{ code: 1000, message: "Not found" },
+					]),
+					{ status: 404 }
+				)
+		),
+		http.post(
+			"*/accounts/:accountId/containers/applications",
+			async ({ request }) => {
+				const application = (await request.json()) as Record<string, unknown>;
+				captured.applications.push(application);
+				return HttpResponse.json(createFetchResult(application));
+			}
+		),
+		http.post("*/image-preparations", async ({ request }) => {
+			const body = (await request.json()) as { image: string };
+			captured.preparedImages.push(body.image);
+			return HttpResponse.json(createFetchResult({ ...body, status: "ready" }));
+		})
+	);
+	return captured;
 }
 
 export interface UploadCapture {

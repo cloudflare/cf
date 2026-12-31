@@ -2,6 +2,7 @@ import { getLogLevel, setLogLevel } from "@cloudflare/cli-shared-helpers";
 import {
 	apply,
 	cleanupBuiltImages,
+	getContainerRegistryConfig,
 	listDurableObjects,
 	pushBuiltContainerImage,
 	pushImageIfChanged,
@@ -135,7 +136,8 @@ async function resolvePreviewImage(
 			sourceTag: localImageReference,
 			targetTag: localImageReference,
 			accountId,
-			complianceConfig: config,
+			// Selects the registry for the Container's `constraints.jurisdiction`.
+			complianceConfig: getContainerRegistryConfig(config, container),
 			containerConfig: "dockerfile" in container ? container : undefined,
 			cleanupSourceTag: false,
 		});

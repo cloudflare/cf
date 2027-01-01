@@ -29,6 +29,7 @@ export interface Method {
 	deprecated: boolean;
 	/** The `x-forge-params` overrides, by parameter name, when not empty. */
 	params?: { readonly [key: string]: Json };
+	apiTokenGroups?: readonly string[];
 	requireConfirmation?: string;
 	/** The operation's summary with its whitespace collapsed. */
 	summary?: string;
@@ -171,12 +172,20 @@ function method(
 	}
 	const p = m.extension("x-forge-params");
 	const params = isObject(p) && Object.keys(p).length > 0 ? p : undefined;
+	const groups = m.extension("x-api-token-group");
+	const apiTokenGroups =
+		Array.isArray(groups) &&
+		groups.length > 0 &&
+		groups.every((group) => typeof group === "string" && group.trim() !== "")
+			? groups
+			: undefined;
 	return {
 		kind: "method",
 		name,
 		operationId: id,
 		deprecated: m.availability === "deprecated",
 		params,
+		apiTokenGroups,
 		requireConfirmation: m.confirmation,
 		summary,
 		description,

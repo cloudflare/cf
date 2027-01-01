@@ -3,6 +3,7 @@
  * operation IDs, flags, and how a typed call sends each operation.
  */
 import { describe, expect, it } from "vite-plus/test";
+import { preserveAliasPermissions } from "../../../../generator/openapi.js";
 import { generateFiles } from "../../helpers/cli-plugin.js";
 
 type Json = Record<string, unknown>;
@@ -369,13 +370,14 @@ describe("the forge model", () => {
 	});
 
 	it("makes a command of each alias", () => {
-		const d = doc({
+		const paths = {
 			"/accounts/{account_id}/things": {
 				get: {
 					operationId: "things-list",
 					summary: "List things",
 					parameters: [account()],
 					responses: ok(),
+					"x-api-token-group": ["Things Read", "Things Write"],
 					"x-forge-aliases": [
 						{
 							"x-fern-sdk-group-name": "things",
@@ -389,9 +391,17 @@ describe("the forge model", () => {
 					],
 				},
 			},
-		});
-		expect(meta(d, "cf things list")["operationId"]).toBe("things.list");
-		const stuff = meta(d, "cf stuff list");
+		};
+		preserveAliasPermissions({ paths });
+		const document = doc(paths);
+		const { schemas } = JSON.parse(file(document, "_meta/schemas.json"));
+		for (const name of ["things list", "stuff list"]) {
+			expect(schemas[name].permissions).toEqual({
+				anyOf: ["Things Read", "Things Write"],
+			});
+		}
+		expect(meta(document, "cf things list")["operationId"]).toBe("things.list");
+		const stuff = meta(document, "cf stuff list");
 		expect(stuff["operationId"]).toBe("stuff.list");
 		expect(stuff["hideCommand"]).toBe(true);
 	});

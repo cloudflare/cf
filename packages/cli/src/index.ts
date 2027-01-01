@@ -5,7 +5,10 @@ import { hideBin } from "yargs/helpers";
 // actual product/group/leaf modules are dynamically imported on demand
 // when yargs navigates into the command).
 import { generatedCommands } from "./commands/_generated/index.js";
-import { appendApiSchemaHelp } from "./commands/api-schema-help.js";
+import {
+	apiErrorPermissions,
+	appendApiSchemaHelp,
+} from "./commands/api-schema-help.js";
 import {
 	rootCommandName,
 	rootHandWrittenCommands,
@@ -867,12 +870,12 @@ export function buildCli(rawArgs: string[], options: BuildCliOptions = {}) {
 		.fail((msg, err, yargsInstance) => {
 			maybeOpenSession(false, updateCheck?.notice);
 			updateCheck?.start();
+			if (err) {
+				throw err;
+			}
 			const resolvedCommand = resolvedCommandName(cli);
 			if (resolvedCommand !== undefined) {
 				onCommandResolved?.(resolvedCommand);
-			}
-			if (err) {
-				throw err;
 			}
 			// Yargs checks the missing command before strict options. Let its
 			// next validation report an unknown global flag when one is present.
@@ -1123,7 +1126,10 @@ export async function main(): Promise<void> {
 			jsonFailure = { error: err, usage: err instanceof CliUsageError };
 			throw err;
 		}
-		const handledError = handleError(err);
+		const handledError = handleError(
+			err,
+			apiErrorPermissions(err, resolvedCommand)?.description
+		);
 		if (err instanceof CliUsageError) {
 			if (
 				err.helpCommand === "cf --help" &&
@@ -1158,7 +1164,11 @@ export async function main(): Promise<void> {
 			throw cleanupError;
 		});
 		if (jsonFailure) {
-			writeJsonError(jsonFailure.error, jsonFailure.usage);
+			writeJsonError(
+				jsonFailure.error,
+				jsonFailure.usage,
+				apiErrorPermissions(jsonFailure.error, resolvedCommand)?.permissions
+			);
 		}
 	}
 }

@@ -358,6 +358,8 @@ describe("kv", () => {
 					                                                      [boolean] [default: false]
 					      --body     Raw JSON request body (bypasses individual flags)      [string]
 
+					API token permission: Workers KV Storage Write
+
 					To inspect the exact API request, run cf schema kv namespaces update"
 				`);
 			});

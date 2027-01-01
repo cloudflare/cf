@@ -7,6 +7,7 @@ import { openSession } from "./session.js";
 import { errorBlock } from "./ui/blocks.js";
 import { hint } from "./ui/format.js";
 import { theme } from "./ui/theme.js";
+import type { ApiTokenPermissions } from "./metadata.js";
 import { ApiError, ApiTimeoutError, parseRetryAfter } from "#api";
 
 /** No API token, OAuth login, or temporary account is available. */
@@ -208,8 +209,16 @@ function jsonError(error: unknown, usage: boolean) {
 	};
 }
 
-export function writeJsonError(error: unknown, usage = false): void {
-	const record = { ...jsonError(error, usage), hint: errorHint(error) };
+export function writeJsonError(
+	error: unknown,
+	usage = false,
+	permissions?: ApiTokenPermissions
+): void {
+	const record = {
+		...jsonError(error, usage),
+		permissions,
+		hint: errorHint(error),
+	};
 	process.stderr.write(`\n${JSON.stringify({ error: record })}\n`);
 }
 
@@ -237,7 +246,10 @@ export function writeJsonError(error: unknown, usage = false): void {
  * `bin/cf` and `dev.ts` translate the rethrow into `process.exit(1)`
  * without writing to stderr.
  */
-export function handleError(error: unknown): unknown {
+export function handleError(
+	error: unknown,
+	permissionDetails?: string
+): unknown {
 	const rateLimit = rateLimitError(error);
 	const recoveryHint = errorHint(error);
 	// Anchor the error in cf's visual language. Normally `main()`
@@ -320,7 +332,7 @@ export function handleError(error: unknown): unknown {
 			}
 		}
 		console.error(
-			errorBlock(content, undefined, {
+			errorBlock(content, permissionDetails, {
 				title: "APIError",
 				rawMessage: true,
 			})

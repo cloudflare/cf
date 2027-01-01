@@ -37,6 +37,23 @@ export interface ForgeOpenApiDocument {
 	[key: string]: unknown;
 }
 
+export function preserveAliasPermissions(openapi: ForgeOpenApiDocument): void {
+	for (const pathItem of Object.values(openapi.paths ?? {})) {
+		for (const method of HTTP_METHODS) {
+			const operation = pathItem?.[method];
+			const aliases = operation?.["x-forge-aliases"];
+			const groups = operation?.["x-api-token-group"];
+			if (Array.isArray(aliases) && Array.isArray(groups)) {
+				for (const alias of aliases) {
+					if (isRecord(alias)) {
+						alias["x-api-token-group"] ??= groups;
+					}
+				}
+			}
+		}
+	}
+}
+
 function preserveParameterDeprecation(parameter: unknown): void {
 	if (
 		isRecord(parameter) &&

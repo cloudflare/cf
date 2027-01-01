@@ -62,6 +62,9 @@ describe("automatic error output", () => {
 		expect(output.out).toBe("");
 		expect(JSON.parse(output.err)).toEqual({
 			error: {
+				permissions: {
+					anyOf: expect.arrayContaining(["Workers KV Storage Read"]),
+				},
 				kind: "api",
 				message: "Forbidden",
 				status: 403,
@@ -83,6 +86,9 @@ describe("automatic error output", () => {
 		await expect(runCf([...get, "--quiet"], env)).rejects.toThrow();
 		expect(output.out).toBe("");
 		expect(JSON.parse(output.err).error).toEqual({
+			permissions: {
+				anyOf: expect.arrayContaining(["Workers KV Storage Read"]),
+			},
 			kind: "api",
 			message,
 			status: 403,
@@ -193,6 +199,24 @@ describe("automatic error output", () => {
 			});
 		}
 	);
+
+	it("shows accepted API token groups on interactive 403s", async () => {
+		setStdinTTY(true);
+		output.setStderrTTY(true);
+		server.use(
+			http.get(namespaces, () => HttpResponse.json(failure, { status: 403 }))
+		);
+		await expect(
+			runCf([...list, "--quiet"], {
+				...env,
+				AI_AGENT: undefined,
+				CODEX_THREAD_ID: undefined,
+			})
+		).rejects.toThrow();
+		expect(output.err).toContain(
+			"API token permissions (any one): Workers KV Storage Metadata Read"
+		);
+	});
 
 	it("keeps pretty errors for interactive humans", async () => {
 		setStdinTTY(true);

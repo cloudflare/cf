@@ -167,7 +167,7 @@ operations, each top-level group's commands in turn, and emits:
   (`generatedCommands: GeneratedCommand[]`)
 - `src/commands/_generated/_meta/commands.json` — full command catalogue
 - `src/commands/_generated/_meta/hand-written-commands.json` — hand-written subset with root/leaf/subgroup/override provenance
-- `src/commands/_generated/_meta/schemas.json` — per-op JSON schema metadata, with the flag that fills a path or query parameter when it has one and the item type of array body fields
+- `src/commands/_generated/_meta/schemas.json` — per-op JSON schema metadata, with the flag that fills a path or query parameter when it has one and the item type of array body fields. When OpenAPI declares `x-api-token-group`, `permissions.anyOf` lists alternative API token permission groups, not OAuth scope IDs. Command help and matching HTTP 403 errors use the same metadata.
 
 `generate.ts` cleans the directory first; Vite+ formats afterward (kept
 out of the generator so it stays format-agnostic). A plugin reads nothing

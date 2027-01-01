@@ -123,14 +123,14 @@ function rateLimitError(error: unknown) {
 	return null;
 }
 
-function apiErrorDetails(body: unknown) {
+function apiErrorDetails(body: unknown, options?: { includeDetail: boolean }) {
 	const data =
 		body !== null && typeof body === "object"
 			? (body as Record<string, unknown>)
 			: undefined;
 	return {
-		errors: apiMessages(data?.errors),
-		messages: apiMessages(data?.messages),
+		errors: apiMessages(data?.errors, options),
+		messages: apiMessages(data?.messages, options),
 	};
 }
 
@@ -259,7 +259,9 @@ export function handleError(error: unknown): unknown {
 
 		// Failed responses can put actionable details in the sibling messages
 		// array. Keep those after the errors, in the same stderr report.
-		const { errors, messages } = apiErrorDetails(error.body);
+		const { errors, messages } = apiErrorDetails(error.body, {
+			includeDetail: true,
+		});
 		const apiEntries = [
 			...errors.map((entry) => ({
 				...entry,
@@ -307,8 +309,11 @@ export function handleError(error: unknown): unknown {
 								: undefined;
 					const msg = theme.bold(err.message ?? "");
 					const line = code ? `${code} ${msg}` : msg;
+					const entry = err.detail
+						? `${line}\n${theme.muted(err.detail)}`
+						: line;
 					// Show the tail once, after the last entry.
-					return idx === apiEntries.length - 1 ? `${line}\n${tail}` : line;
+					return idx === apiEntries.length - 1 ? `${entry}\n${tail}` : entry;
 				})
 				.join("\n\n");
 		} else {

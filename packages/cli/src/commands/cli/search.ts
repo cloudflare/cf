@@ -50,13 +50,64 @@ function toSearchDocument(
 	};
 }
 
+// Words that carry no intent in a query such as "send a message to a queue".
+// Searching on them by prefix let "a" match every word starting with "a",
+// so commands such as `queues messages ack` won queries about other tasks.
+// They are kept where the query spells out a hyphenated command name that
+// contains them, such as "to markdown" for `ai to-markdown`.
+const FILLER_WORDS = new Set([
+	"a",
+	"an",
+	"the",
+	"to",
+	"of",
+	"in",
+	"on",
+	"for",
+	"from",
+	"with",
+	"into",
+	"by",
+	"at",
+	"my",
+	"and",
+	"or",
+]);
+
+function queryTermFilter(
+	query: string,
+	commands: CommandMeta[]
+): (term: string) => string | null {
+	const words = query.toLowerCase().split(/[^\p{L}\p{N}]+/u);
+	const segments = new Set(
+		commands.flatMap((command) =>
+			command.fullPath.filter((segment) => segment.includes("-"))
+		)
+	);
+	const kept = new Set<string>();
+	words.forEach((word, index) => {
+		if (
+			FILLER_WORDS.has(word) &&
+			((index > 0 && segments.has(`${words[index - 1]}-${word}`)) ||
+				segments.has(`${word}-${words[index + 1]}`))
+		) {
+			kept.add(word);
+		}
+	});
+	return (term) => {
+		const lower = term.toLowerCase();
+		return FILLER_WORDS.has(lower) && !kept.has(lower) ? null : lower;
+	};
+}
+
 export function searchCommands(
 	metadata: CommandsMetadata,
 	query: string
 ): Pick<SearchDocument, "command" | "summary">[] {
-	const documents = metadata.commands
-		.filter(isSearchable)
-		.map((command) => toSearchDocument(command, metadata.descriptions ?? {}));
+	const searchable = metadata.commands.filter(isSearchable);
+	const documents = searchable.map((command) =>
+		toSearchDocument(command, metadata.descriptions ?? {})
+	);
 	const index = new MiniSearch<SearchDocument>({
 		fields: ["command", "summary", "description", "keywords", "context"],
 		storeFields: ["command", "summary"],
@@ -65,6 +116,7 @@ export function searchCommands(
 	index.addAll(documents);
 	return index
 		.search(query, {
+			processTerm: queryTermFilter(query, searchable),
 			prefix: true,
 			fuzzy: 0.2,
 			boost: {

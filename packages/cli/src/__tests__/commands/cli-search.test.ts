@@ -10,7 +10,7 @@ import { searchKeywords } from "../../commands/cli/search-keywords.js";
 import { searchCommands } from "../../commands/cli/search.js";
 import { captureOutput } from "../helpers/capture-output.js";
 import { runCf } from "../helpers/run-cf.js";
-import type { CommandMeta } from "../../lib/metadata.js";
+import type { CommandMeta, CommandsMetadata } from "../../lib/metadata.js";
 
 describe("cf cli search", () => {
 	let output: ReturnType<typeof captureOutput>;
@@ -137,6 +137,37 @@ describe("cf cli search", () => {
 		const results = JSON.parse(output.stdout()) as Record<string, string>[];
 		expect(results[0]?.command).toBe(expected);
 	});
+});
+
+// #694: the query word "a" matched every indexed word starting with "a",
+// such as `ack` in `cf queues messages ack`, so that command outranked the
+// one the rest of the query described. This gives push's description the
+// "send" and "publish" wording the API schema is asked to add, and checks that
+// filler words no longer keep push from ranking first.
+describe("cf cli search filler words", () => {
+	it.each(["send a message to a queue", "publish a message to a queue"])(
+		"ranks a command whose description matches %j above one that only shares filler words",
+		async (query) => {
+			const metadata = await import(
+				"../../commands/_generated/_meta/commands.json",
+				{ with: { type: "json" } }
+			);
+			const commands = (metadata.default.commands as CommandMeta[]).map(
+				(entry) =>
+					entry.command === "cf queues messages push"
+						? {
+								...entry,
+								description: "Sends (publishes) a single message to a Queue.",
+							}
+						: entry
+			);
+			const results = searchCommands(
+				{ ...metadata.default, commands } as CommandsMetadata,
+				query
+			);
+			expect(results[0]?.command).toBe("cf queues messages push");
+		}
+	);
 });
 
 describe("search keywords for generated commands", () => {

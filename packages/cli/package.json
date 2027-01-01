@@ -95,7 +95,7 @@
 		"chalk": "6.0.1",
 		"ci-info": "^4.5.0",
 		"figures": "6.1.0",
-		"minimatch": "11.0.19",
+		"minimatch": "11.0.25",
 		"minisearch": "7.2.0",
 		"msw": "3.0.12",
 		"package-manager-detector": "1.10.0",

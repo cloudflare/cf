@@ -475,6 +475,87 @@ describe("cf build", () => {
 		).toContain("static-site");
 	});
 
+	it("preserves delegated Build Output instead of packaging the project root", async () => {
+		await seed({
+			"cloudflare.config.ts": "export default {};",
+			"wrangler.config.ts": 'export default { assetsDirectory: "./dist" };',
+			"package.json": JSON.stringify({
+				name: "static-site",
+				devDependencies: { wrangler: "^4.0.0" },
+			}),
+			"index.html": "<h1>Unprocessed source</h1>",
+			"source.ts": "export const source = true;",
+			"node_modules/wrangler/package.json": JSON.stringify({
+				name: "wrangler",
+				version: "4.163.0",
+			}),
+			"node_modules/wrangler/bin/cf-wrangler.js": assetsBuildScript(
+				"wrangler-worker",
+				"<h1>Processed build</h1>"
+			),
+		});
+		chmod("node_modules/wrangler/bin/cf-wrangler.js");
+
+		const result = await runCf(["build"]);
+
+		expect(result.exitCode).toBe(0);
+		expect(
+			readFileSync(
+				".cloudflare/output/v1/workers/default/assets/index.html",
+				"utf-8"
+			)
+		).toBe("<h1>Processed build</h1>");
+		expect(
+			readFileSync(
+				".cloudflare/output/v1/workers/default/worker.config.json",
+				"utf-8"
+			)
+		).toContain("wrangler-worker");
+		expect(
+			existsSync(".cloudflare/output/v1/workers/default/assets/source.ts")
+		).toBe(false);
+	});
+
+	it("refreshes generated Build Output on subsequent static-site builds", async () => {
+		await seed({
+			"cloudflare.config.ts": "export default {};",
+			"astro.config.mjs":
+				'import { defineConfig } from "astro/config";\nexport default defineConfig({ output: "static" });',
+			"package.json": JSON.stringify({
+				name: "static-site",
+				dependencies: { astro: "^7.0.0" },
+			}),
+			"package-lock.json": "{}",
+			"site/index.html": "<h1>First build</h1>",
+			"node_modules/astro/package.json": JSON.stringify({
+				name: "astro",
+				version: "7.0.0",
+			}),
+			"node_modules/.bin/astro": nodeScript(
+				'const fs = require("node:fs"); fs.mkdirSync("dist", { recursive: true }); fs.copyFileSync("site/index.html", "dist/index.html");'
+			),
+		});
+		chmod("node_modules/.bin/astro", true);
+
+		expect((await runCf(["build"])).exitCode).toBe(0);
+		expect(
+			readFileSync(
+				".cloudflare/output/v1/workers/default/assets/index.html",
+				"utf-8"
+			)
+		).toBe("<h1>First build</h1>");
+
+		await seed({ "site/index.html": "<h1>Second build</h1>" });
+
+		expect((await runCf(["build"])).exitCode).toBe(0);
+		expect(
+			readFileSync(
+				".cloudflare/output/v1/workers/default/assets/index.html",
+				"utf-8"
+			)
+		).toBe("<h1>Second build</h1>");
+	});
+
 	it("builds a workspace application with the hoisted framework executable", async () => {
 		await seed({
 			"package.json": JSON.stringify({
@@ -890,6 +971,19 @@ function buildScript(workerName: string, extra = ""): string {
 			`fs.writeFileSync(${JSON.stringify(`${workerDir}/worker.config.json`)}, ${JSON.stringify(workerConfig({ name: workerName }))});`,
 			`fs.writeFileSync(${JSON.stringify(`${workerDir}/bundle/index.js`)}, "export default {}");`,
 			extra,
+		].join("\n")
+	);
+}
+
+function assetsBuildScript(workerName: string, indexHtml: string): string {
+	const workerDir = ".cloudflare/output/v1/workers/default";
+	return nodeScript(
+		[
+			'const fs = require("node:fs");',
+			`fs.mkdirSync(${JSON.stringify(`${workerDir}/assets`)}, { recursive: true });`,
+			`fs.writeFileSync(".cloudflare/output/v1/config.json", ${JSON.stringify(buildOutputRootConfig())});`,
+			`fs.writeFileSync(${JSON.stringify(`${workerDir}/worker.config.json`)}, ${JSON.stringify(workerConfig({ name: workerName, mainModule: undefined, modules: undefined }))});`,
+			`fs.writeFileSync(${JSON.stringify(`${workerDir}/assets/index.html`)}, ${JSON.stringify(indexHtml)});`,
 		].join("\n")
 	);
 }

@@ -99,6 +99,7 @@ export async function runBuild(
 	// A static site's build writes plain files, which cf deploys as an assets-only Worker. A
 	// project with server-side code, such as its own Worker, builds its Build Output itself.
 	if (
+		buildCommand &&
 		details?.staticSite &&
 		details.outputDir &&
 		(details.staticSite.buildCommand ||

@@ -12,6 +12,7 @@
  */
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { resolveInstalledPackage } from "@cloudflare/autoconfig";
 import { findKnownImpl, type KnownImpl } from "./known-impls.js";
 
 /**
@@ -103,18 +104,16 @@ function discoverNpm(
 			continue;
 		}
 
-		// Not require.resolve(): it would walk past the workspace root into
-		// unrelated parent installations.
-		const pkgRoot = resolveNpmPackage(nodeModulesPaths, name);
-		const binary = pkgRoot ? impl.binary({ cwd, pkgRoot }) : null;
-		const installedVersion = pkgRoot
-			? readInstalledNpmVersion(pkgRoot)
-			: undefined;
+		const installed = resolveInstalledPackage(nodeModulesPaths, name);
+		const binary = installed
+			? impl.binary({ cwd, pkgRoot: installed.directory })
+			: null;
+		const version = installed?.packageJson.version;
 		out.push({
 			impl,
 			binary,
-			installed: Boolean(pkgRoot),
-			installedVersion,
+			installed: Boolean(installed),
+			installedVersion: typeof version === "string" ? version : undefined,
 			manifestPath,
 		});
 	}
@@ -143,34 +142,4 @@ function collectDepNames(pkg: PackageJsonShape): Set<string> {
 		}
 	}
 	return names;
-}
-
-/**
- * Look up a package's installed root in the first of `nodeModulesPaths`
- * that contains it, so a project's own copy wins over one hoisted to its
- * workspace root. Returns undefined if none does (e.g. the user hasn't
- * run `npm install`).
- */
-function resolveNpmPackage(
-	nodeModulesPaths: readonly string[],
-	pkg: string
-): string | undefined {
-	for (const directory of nodeModulesPaths) {
-		const pkgRoot = join(directory, pkg);
-		if (existsSync(join(pkgRoot, "package.json"))) {
-			return pkgRoot;
-		}
-	}
-	return undefined;
-}
-
-function readInstalledNpmVersion(pkgRoot: string): string | undefined {
-	try {
-		const parsed = JSON.parse(
-			readFileSync(join(pkgRoot, "package.json"), "utf8")
-		) as { version?: unknown };
-		return typeof parsed.version === "string" ? parsed.version : undefined;
-	} catch {
-		return undefined;
-	}
 }

@@ -143,6 +143,47 @@ describe("discoverImpls", () => {
 			});
 		});
 
+		it("does not fall back past a malformed nearer package manifest", async () => {
+			await seed({
+				"node_modules/wrangler/package.json": JSON.stringify({
+					version: "4.163.0",
+				}),
+				"node_modules/wrangler/bin/cf-wrangler.js": "#!/usr/bin/env node\n",
+				"apps/worker/package.json": JSON.stringify({
+					devDependencies: { wrangler: "^4.163.0" },
+				}),
+				"apps/worker/node_modules/wrangler/package.json": "{ invalid JSON",
+			});
+			expect(
+				discoverImpls(resolve("apps/worker"), [
+					resolve("apps/worker/node_modules"),
+					resolve("node_modules"),
+				])[0]
+			).toMatchObject({
+				installed: false,
+				installedVersion: undefined,
+				binary: null,
+			});
+		});
+
+		it.each([undefined, 4163])(
+			"ignores an installed package's non-string version: %j",
+			async (version) => {
+				await seed({
+					"package.json": JSON.stringify({
+						devDependencies: { wrangler: "^4.163.0" },
+					}),
+					"node_modules/wrangler/package.json": JSON.stringify({ version }),
+					"node_modules/wrangler/bin/cf-wrangler.js": "#!/usr/bin/env node\n",
+				});
+				expect(discoverImpls(process.cwd())[0]).toMatchObject({
+					installed: true,
+					installedVersion: undefined,
+					binary: resolve("node_modules/wrangler/bin/cf-wrangler.js"),
+				});
+			}
+		);
+
 		it("leaves Vite command selection to autoconfig", async () => {
 			await seed({
 				"package.json": JSON.stringify({

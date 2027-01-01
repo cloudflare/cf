@@ -133,6 +133,51 @@ const words = (text: string) =>
 // `workers_kv:write`), so a filter matches either spelling.
 const normalize = (text: string) => text.toLowerCase().replaceAll("_", "-");
 
+interface AvailableScope {
+	scope: string;
+	granted: boolean | null;
+}
+
+export function availableScopes(
+	scopes: readonly string[] | undefined,
+	filter = "",
+	area?: { product: string; catalogue: ScopeCatalogue }
+): AvailableScope[] {
+	const granted = scopes && new Set(scopes);
+	const candidates = area
+		? [...groupScopes(DefaultScopeKeys, area.catalogue)]
+				.filter(([title]) => matchesArea(title, area.product))
+				.flatMap(([, entries]) => entries.map(({ scope }) => scope))
+		: DefaultScopeKeys;
+	return candidates
+		.filter((scope) => normalize(scope).includes(normalize(filter)))
+		.sort()
+		.map((scope) => ({ scope, granted: granted?.has(scope) ?? null }));
+}
+
+export function formatAvailableScopes(rows: AvailableScope[]): string {
+	if (!rows.length) {
+		return theme.muted("No available scopes match.");
+	}
+	const heading = "OAuth scope";
+	const width = Math.max(
+		heading.length,
+		...rows.map(({ scope }) => scope.length)
+	);
+	const title = rows.some(({ granted }) => granted !== null)
+		? `${heading.padEnd(width)}  Status for this login`
+		: "Available OAuth scopes";
+	return [
+		theme.bold(theme.info(title)),
+		...rows.map(({ scope, granted }) => {
+			if (granted === null) {
+				return scope;
+			}
+			return `${scope.padEnd(width)}  ${granted ? "Granted" : theme.muted("Not granted")}`;
+		}),
+	].join("\n");
+}
+
 /** Whether a word in the area's heading starts with `product`. */
 export function matchesArea(area: string, product: string): boolean {
 	return words(area).includes(words(product).trimEnd());

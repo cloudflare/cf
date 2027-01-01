@@ -92,13 +92,16 @@ describe("hand-written command metadata", () => {
 		}
 	);
 
-	it("publishes whoami's contextual JSON option without a fixed default", () => {
-		const option = commands
-			.get("cf auth whoami")
-			?.options.find((entry) => entry.name === "json");
-		expect(option).toMatchObject({ type: "boolean", required: false });
-		expect(option).not.toHaveProperty("default");
-	});
+	it.each(["cf auth whoami", "cf auth scopes"])(
+		"publishes the contextual JSON option for %s without a fixed default",
+		(command) => {
+			const option = commands
+				.get(command)
+				?.options.find((entry) => entry.name === "json");
+			expect(option).toMatchObject({ type: "boolean", required: false });
+			expect(option).not.toHaveProperty("default");
+		}
+	);
 
 	it("publishes the keyring login option without overriding saved preferences", () => {
 		const option = commands

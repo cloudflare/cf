@@ -35,11 +35,20 @@ jobs:
       - name: Checkout
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          fetch-depth: 1
+          # Include the queue base even when several PRs are batched.
+          fetch-depth: ${{ github.event_name == 'merge_group' && '0' || '1' }}
           persist-credentials: false
 
       - name: Install dependencies
         uses: $/.github/actions/install-dependencies
+
+      - name: Check Version Packages consumed all pending changesets
+        if: >-
+          github.event_name == 'merge_group' ||
+          (github.base_ref == 'main' && github.head_ref == 'changeset-release/main' && github.event.pull_request.head.repo.full_name == github.repository)
+        env:
+          BASE_SHA: ${{ github.event.merge_group.base_sha }}
+        run: node scripts/check-version-packages.mjs
 
       - name: Lint, type-check, and format-check
         run: pnpm check
@@ -79,7 +88,7 @@ jobs:
 
       - name: Test automation scripts
         if: matrix.shard == 1
-        run: node --test scripts/update-openapi.test.ts scripts/prepare-prerelease.test.ts scripts/sync-vite-plus.test.mjs
+        run: node --test scripts/update-openapi.test.ts scripts/prepare-prerelease.test.ts scripts/sync-vite-plus.test.mjs scripts/check-version-packages.test.mjs
 
       - name: Run cli tests
         run: pnpm --filter cf test --shard=${{ matrix.shard }}/4
